@@ -1,0 +1,91 @@
+# TenantOS (Project 2)
+
+> **Infotact Solutions Internship Program** | Team of 4 | Month 2 Cycle (5th to 4th)  
+> **Repository:** https://github.com/anshika-pal-dev/Tenant-OS  
+> **Team Name:** _TBD_  
+> **Team Lead:** M1
+
+---
+
+## Project Overview
+
+**TenantOS** is a multi-tenant SaaS application built with wildcard subdomain routing, strict per-tenant database isolation, dynamic per-tenant branding, Role-Based Access Control (RBAC), feature flags, and Stripe metered billing.
+
+### Core Capabilities
+
+1. **Wildcard Subdomain Tenant Resolution (Week 1)**
+   - Express subdomain parsing (`localhost`, `lvh.me`, production wildcard domain) and master DB tenant lookup.
+   - Per-tenant JWT authentication carrying `userId`, `tenantId`, and `subdomain`.
+   - Subdomain-aware React Router frontend.
+2. **Data Segregation & Dynamic Theming (Week 2)**
+   - Mongoose per-tenant connection pooling (`mongoose.createConnection` + idle cleanup) and tenant-scoped model registry.
+   - Cross-tenant JWT rejection (`403`) and automated security audit.
+   - Dynamic branding fetched per tenant and applied via CSS variables (`--primary`, `--secondary`) and `styled-components`.
+3. **RBAC & Feature Flags (Week 3)**
+   - Permission model (`resource:action` with wildcard expansion) and `authorize(action, resource)` middleware.
+   - Role management (Admin, Manager, Viewer, custom roles), user invites, and per-tenant feature flag toggles.
+   - Frontend `PermissionContext` and `useCan` hook.
+4. **Stripe Metered Billing & Polish (Week 4)**
+   - Per-tenant Stripe customer and metered subscription setup with webhook signature verification.
+   - In-memory API usage tracking, daily aggregation, and scheduled `node-cron` Stripe usage sync.
+   - Permission-guarded navigation, usage/billing dashboard, and production deployment.
+
+---
+
+## Tech Stack (Planned)
+
+- **Backend:** Node.js, Express, MongoDB, Mongoose, JSON Web Tokens (JWT), bcrypt, Stripe SDK, `node-cron`, Nodemailer, Jest, Supertest
+- **Frontend:** React, Vite, React Router (`react-router-dom`), `styled-components`, Axios, Recharts
+- **Documentation:** Markdown specs in `docs/`
+
+---
+
+## Repository Structure
+
+```text
+Tenant-OS/
+├── backend/
+│   ├── config/          # Master DB & per-tenant Mongoose connection pool
+│   ├── middleware/      # Tenant resolver, DB injector, JWT auth, RBAC, usage tracking
+│   ├── models/          # Master schemas (Tenant, UsageLog) & tenant-scoped models
+│   ├── routes/          # Auth, tenant, branding, roles, users, flags, billing routes
+│   ├── services/        # Tenant cache, RBAC engine, Stripe client
+│   ├── scripts/         # Seed scripts & security audit script
+│   └── tests/           # Unit, isolation, security, RBAC & billing tests
+├── frontend/            # React + Vite application (pages, components, context, hooks)
+├── docs/                # DB schema, setup guide, API docs, audit & viva notes
+├── .gitignore
+└── README.md
+```
+
+---
+
+## Team & Branching Strategy
+
+| Member | Role | Branch | Focus |
+| --- | --- | --- | --- |
+| **M1 (Team Lead)** | Backend lead, repo & merges | `member-1` | Repo setup, tenant middleware, pooling, RBAC engine, Stripe billing, merges |
+| **M2** | Backend & database | `member-2` | Master DB, tenant model registry, isolation tests, roles/invites, usage tracking |
+| **M3** | Frontend | `member-3` | Vite + Router scaffold, login UI, `ThemeContext`, roles/users UI, guarded nav |
+| **M4** | Full-stack, docs & demo | `member-4` | Env/local setup, JWT auth, branding API, feature flags, billing UI, docs & demo |
+
+### Git Workflow Ground Rules
+
+- Every member works **only on their assigned branch** (`member-1` through `member-4`) and pushes a meaningful commit every day.
+- Team Lead (`M1`) merges all member branches into `main` weekly on **Days 7, 14, 21, and 28** (and performs mid-week merges when teammates depend on shared work).
+- Pull `main` into your member branch after merges to stay in sync.
+
+---
+
+## Milestones & Progress
+
+- [ ] **Week 1 (Days 1–7):** Tenant Resolution & Wildcard UI
+- [ ] **Week 2 (Days 8–14):** Data Segregation & Dynamic Theming (`mid-review` tag)
+- [ ] **Week 3 (Days 15–21):** RBAC & Role Management UI
+- [ ] **Week 4 (Days 22–28):** Stripe Billing & Polish (`v1.0` tag)
+
+---
+
+## Setup & Documentation
+
+> Detailed environment setup, local subdomain instructions, architecture diagrams, and API examples will be added under [`docs/`](./docs/) and updated here as milestones are completed.
