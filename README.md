@@ -64,14 +64,14 @@ Tenant-OS/
 
 | Member | Name | GitHub Branch | Role | Focus |
 | --- | --- | --- | --- | --- |
-| **M1 (Team Lead)** | **Anshika Pal** | `member-1` | Backend lead, repo and merges | Repo setup, tenant middleware, pooling, RBAC engine, Stripe billing, merges |
-| **M2** | **Yeshwanth** | `member-2` | Backend and database | Master DB, tenant model registry, isolation tests, roles/invites, usage tracking |
-| **M3** | **Naresh** | `member-3` | Frontend | Vite + Router scaffold, login UI, `ThemeContext`, roles/users UI, guarded nav |
-| **M4** | **Sreechaitanya** | `member-4` | Full-stack, docs and demo | Env/local setup, JWT auth, branding API, feature flags, billing UI, docs & demo |
+| **M1 (Team Lead)** | **Anshika Pal** | `anshika-pal` | Backend lead, repo and merges | Repo setup, tenant middleware, pooling, RBAC engine, Stripe billing, merges |
+| **M2** | **Yeshwanth** | `yeshwanth` | Backend and database | Master DB, tenant model registry, isolation tests, roles/invites, usage tracking |
+| **M3** | **Naresh** | `naresh` | Frontend | Vite + Router scaffold, login UI, `ThemeContext`, roles/users UI, guarded nav |
+| **M4** | **Sreechaitanya** | `sreechaitanya` | Full-stack, docs and demo | Env/local setup, JWT auth, branding API, feature flags, billing UI, docs & demo |
 
 ### Git Workflow Ground Rules
 
-- Every member works **only on their assigned branch** (`member-1` through `member-4`) and pushes a meaningful commit every day.
+- Every member works **only on their assigned branch** (`anshika-pal`, `yeshwanth`, `naresh`, `sreechaitanya`) and pushes a meaningful commit every day.
 - Team Lead (`M1`) merges all member branches into `main` weekly on **Days 7, 14, 21, and 28** (and performs mid-week merges when teammates depend on shared work).
 - Pull `main` into your member branch after merges to stay in sync.
 
