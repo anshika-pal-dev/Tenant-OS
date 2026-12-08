@@ -3,7 +3,7 @@
 > **Infotact Solutions Internship Program** | Team of 4 | Month 2 Cycle (5th to 4th)  
 > **Repository:** https://github.com/anshika-pal-dev/Tenant-OS  
 > **Team Name:** _TBD_  
-> **Team Lead:** M1
+> **Team Lead:** M1 — Anshika Pal
 
 ---
 
@@ -62,12 +62,12 @@ Tenant-OS/
 
 ## Team & Branching Strategy
 
-| Member | Role | Branch | Focus |
-| --- | --- | --- | --- |
-| **M1 (Team Lead)** | Backend lead, repo & merges | `member-1` | Repo setup, tenant middleware, pooling, RBAC engine, Stripe billing, merges |
-| **M2** | Backend & database | `member-2` | Master DB, tenant model registry, isolation tests, roles/invites, usage tracking |
-| **M3** | Frontend | `member-3` | Vite + Router scaffold, login UI, `ThemeContext`, roles/users UI, guarded nav |
-| **M4** | Full-stack, docs & demo | `member-4` | Env/local setup, JWT auth, branding API, feature flags, billing UI, docs & demo |
+| Member | Name | GitHub Branch | Role | Focus |
+| --- | --- | --- | --- | --- |
+| **M1 (Team Lead)** | **Anshika Pal** | `member-1` | Backend lead, repo and merges | Repo setup, tenant middleware, pooling, RBAC engine, Stripe billing, merges |
+| **M2** | **Yeshwanth** | `member-2` | Backend and database | Master DB, tenant model registry, isolation tests, roles/invites, usage tracking |
+| **M3** | **Naresh** | `member-3` | Frontend | Vite + Router scaffold, login UI, `ThemeContext`, roles/users UI, guarded nav |
+| **M4** | **Sreechaitanya** | `member-4` | Full-stack, docs and demo | Env/local setup, JWT auth, branding API, feature flags, billing UI, docs & demo |
 
 ### Git Workflow Ground Rules
 
