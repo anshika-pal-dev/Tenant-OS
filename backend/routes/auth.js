@@ -2,8 +2,10 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { comparePassword } = require('../utils/password');
+const verifyAuth = require('../middleware/auth');
 
 const router = express.Router();
+const meRouter = express.Router();
 
 function extractSubdomainFromHost(hostHeader = '') {
   const host = String(hostHeader).split(':')[0].trim().toLowerCase();
@@ -92,4 +94,16 @@ router.post('/login', async (req, res) => {
   }
 });
 
+function getMeHandler(req, res) {
+  return res.status(200).json({
+    user: req.user
+  });
+}
+
+router.get('/me', verifyAuth, getMeHandler);
+meRouter.get('/me', verifyAuth, getMeHandler);
+
 module.exports = router;
+module.exports.authRouter = router;
+module.exports.meRouter = meRouter;
+module.exports.getMeHandler = getMeHandler;
