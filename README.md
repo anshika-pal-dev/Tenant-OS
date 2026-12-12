@@ -52,7 +52,11 @@ Tenant-OS/
 │   ├── services/        # Tenant cache, RBAC engine, Stripe client
 │   ├── scripts/         # Seed scripts & security audit script
 │   └── tests/           # Unit, isolation, security, RBAC & billing tests
-├── frontend/            # React + Vite application (pages, components, context, hooks)
+├── frontend/
+│   ├── src/components/   # Reusable app shell, navbar, sidebar, icons
+│   ├── src/pages/        # Login screen
+│   ├── src/App.jsx       # Client-side routes
+│   └── src/main.jsx      # React entry point
 ├── docs/                # DB schema, setup guide, API docs, audit & viva notes
 ├── .gitignore
 └── README.md
@@ -89,3 +93,15 @@ Tenant-OS/
 ## Setup & Documentation
 
 > Detailed environment setup, local subdomain instructions, architecture diagrams, and API examples will be added under [`docs/`](./docs/) and updated here as milestones are completed.
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Vite 8 requires Node.js 20.19+ or 22.12+ ([Vite guide](https://vite.dev/guide/)).
+
+Week 1 includes the React/Vite scaffold, React Router routes, reusable workspace layout, and a validated login screen. The login form is UI only; API authentication and tenant branding will be added in later weeks.
