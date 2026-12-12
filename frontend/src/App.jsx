@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import styled from 'styled-components';
 import AppShell from './components/AppShell';
+import { TenantProvider, useTenant } from './context/TenantContext';
 import LoginPage from './pages/LoginPage';
 import './styles.css';
 
@@ -15,12 +16,13 @@ const WelcomePanel = styled.section`
 `;
 
 function WelcomePage() {
+  const tenant = useTenant();
   return (
     <AppShell>
       <WelcomePanel>
-        <p className="eyebrow">TENANTOS WORKSPACE</p>
-        <h1>A clear place for your team to work.</h1>
-        <p>Sign in to continue to your tenant workspace.</p>
+        <p className="eyebrow">{tenant.isTenant ? `${tenant.name.toUpperCase()} WORKSPACE` : 'TENANTOS WORKSPACE'}</p>
+        <h1>{tenant.isTenant ? `Welcome to ${tenant.name}.` : 'A clear place for your team to work.'}</h1>
+        <p>Sign in to continue to your {tenant.isTenant ? `${tenant.name} ` : ''}tenant workspace.</p>
         <Link className="button button-primary" to="/login">Sign in</Link>
       </WelcomePanel>
     </AppShell>
@@ -38,5 +40,5 @@ function AppRoutes() {
 }
 
 export default function App() {
-  return <BrowserRouter><AppRoutes /></BrowserRouter>;
+  return <TenantProvider><BrowserRouter><AppRoutes /></BrowserRouter></TenantProvider>;
 }

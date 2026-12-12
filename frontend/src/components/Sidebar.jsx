@@ -1,7 +1,9 @@
 import { NavLink, Link } from 'react-router-dom';
+import { useTenant } from '../context/TenantContext';
 import Icon from './Icons';
 
 export default function Sidebar({ open, onClose }) {
+  const tenant = useTenant();
   return (
     <aside className={`sidebar ${open ? 'sidebar-open' : ''}`}>
       <div className="brand-lockup">
@@ -9,7 +11,7 @@ export default function Sidebar({ open, onClose }) {
         <div><strong>TenantOS</strong><span>WORKSPACE</span></div>
         <button className="icon-button sidebar-close" aria-label="Close navigation" onClick={onClose}><Icon name="close" /></button>
       </div>
-      <div className="workspace-switcher"><div className="workspace-avatar">T</div><div className="workspace-details"><strong>Tenant workspace</strong><span>Welcome to TenantOS</span></div></div>
+      <div className="workspace-switcher"><div className="workspace-avatar">{tenant.name.slice(0, 1)}</div><div className="workspace-details"><strong>{tenant.name} workspace</strong><span>{tenant.isTenant ? tenant.hostname : 'Local workspace'}</span></div></div>
       <p className="nav-label">GENERAL</p>
       <nav className="side-nav" aria-label="Main navigation">
         <NavLink end to="/" onClick={onClose}><Icon name="grid" /><span>Welcome</span></NavLink>
