@@ -1,7 +1,9 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 
-const mongoose = require('mongoose');
+const { connectMasterDb, disconnectMasterDb } = require('./config/masterDb');
+require('./models/Tenant');
+require('./models/User');
 const app = require('./app');
 
 const PORT = process.env.PORT || 5000;
@@ -15,10 +17,7 @@ const MASTER_DB_URI = process.env.MASTER_DB_URI;
 async function startServer() {
   if (MASTER_DB_URI) {
     try {
-      await mongoose.connect(MASTER_DB_URI, {
-        serverSelectionTimeoutMS: 5000,
-      });
-      console.log('[Server] Connected to Master DB');
+      await connectMasterDb(MASTER_DB_URI);
     } catch (error) {
       console.error('[Server] Master DB connection error:', error.message);
     }
@@ -31,9 +30,7 @@ async function startServer() {
   const shutdown = async (signal) => {
     console.log(`[Server] ${signal} received, closing gracefully...`);
     server.close(async () => {
-      if (mongoose.connection.readyState !== 0) {
-        await mongoose.disconnect();
-      }
+      await disconnectMasterDb();
       process.exit(0);
     });
   };

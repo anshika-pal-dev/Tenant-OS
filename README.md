@@ -53,10 +53,12 @@ Tenant-OS/
 │   ├── scripts/         # Seed scripts & security audit script
 │   └── tests/           # Unit, isolation, security, RBAC & billing tests
 ├── frontend/
-│   ├── src/components/   # Reusable app shell, navbar, sidebar, icons
-│   ├── src/context/      # Tenant host context
-│   ├── src/pages/        # Login screen
-│   ├── src/App.jsx       # Client-side routes
+│   ├── src/components/   # App shell, navbar, sidebar, icons, LoginForm, ProtectedRoute
+│   ├── src/context/      # TenantContext and AuthContext
+│   ├── src/pages/        # Welcome, LoginPage, DashboardPage, NotFoundPage
+│   ├── src/services/     # Axios API client (/api proxy + JWT header)
+│   ├── src/utils/        # Login form validation
+│   ├── src/App.jsx       # Client-side routes (/ , /login, /dashboard, *)
 │   └── src/main.jsx      # React entry point
 ├── docs/                # DB schema, setup guide, API docs, audit & viva notes
 ├── .gitignore
@@ -105,4 +107,4 @@ npm run dev
 
 Vite 8 requires Node.js 20.19+ or 22.12+ ([Vite guide](https://vite.dev/guide/)).
 
-Week 1 includes the React/Vite scaffold, React Router routes, reusable workspace layout, wildcard tenant host detection, and a validated login screen. Copy `frontend/.env.example` to `frontend/.env.local` to set the wildcard root for your environment. Run `npm run dev`, then open `http://acme.lvh.me:5173` to see the workspace resolve as Acme. API authentication and dynamic tenant branding are planned for later weeks.
+Week 1 includes the Express backend (`/ping`, `getSubdomain`, `tenantResolver`, `masterDb`, `/api/auth/login`, `/api/me`) and React/Vite frontend (React Router routes `/`, `/login`, `/dashboard`, `*`, `AuthContext`, `ProtectedRoute`, `TenantContext`, and Vite `/api` proxy). Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`. Run `npm run dev` in both `backend/` and `frontend/`, then open `http://company-a.lvh.me:5173`.

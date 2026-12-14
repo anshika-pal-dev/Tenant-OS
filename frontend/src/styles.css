@@ -48,6 +48,9 @@ button { color: inherit; }
 .help-card strong { color: #506057; font-size: 10px; }
 .help-card p { margin: 4px 0 0; color: #929b95; font-size: 9px; line-height: 1.5; }
 .sidebar-cta { display: flex; justify-content: space-between; align-items: center; padding: 11px; border-radius: 8px; background: var(--secondary); color: var(--primary); font-size: 10px; font-weight: 700; }
+.sidebar-cta-btn { width: 100%; border: 0; cursor: pointer; }
+.topbar-actions { display: flex; align-items: center; gap: 14px; }
+.topbar-user { color: #5f6d64; font-size: 11px; font-weight: 500; }
 .main-area { min-height: 100vh; margin-left: 248px; }
 .topbar { position: sticky; z-index: 10; top: 0; height: 67px; display: flex; justify-content: space-between; align-items: center; padding: 0 39px; border-bottom: 1px solid #e9edea; background: rgba(255, 255, 255, .9); backdrop-filter: blur(10px); }
 .breadcrumbs { display: flex; align-items: center; gap: 9px; color: #9aa49d; font-size: 11px; }
@@ -91,6 +94,9 @@ button { color: inherit; }
 .text-button:hover { text-decoration: underline; }
 .login-submit { height: 46px; margin-top: 23px; }
 .login-submit svg { margin-left: auto; }
+.login-submit:disabled { opacity: .65; cursor: not-allowed; }
+.form-error { margin: 0 0 16px; padding: 10px 12px; border: 1px solid #f0c2c2; border-radius: 8px; background: #fdf3f3; color: #9c2f2f; font-size: 12px; line-height: 1.45; }
+.field-error { margin: 6px 0 0; color: #b53838; font-size: 11px; font-weight: 500; }
 .form-notice { margin: 11px 0 0; color: #617269; font-size: 11px; line-height: 1.5; }
 .login-help { margin: 23px 0 0; color: #77827b; text-align: center; font-size: 12px; }
 .tenant-hint { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 38px auto 0; color: #858e89; font-size: 11px; }

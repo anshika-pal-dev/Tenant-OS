@@ -1,9 +1,19 @@
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
 import Icon from './Icons';
 
 export default function Sidebar({ open, onClose }) {
   const tenant = useTenant();
+  const { isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    logout();
+    onClose?.();
+    navigate('/login', { replace: true });
+  }
+
   return (
     <aside className={`sidebar ${open ? 'sidebar-open' : ''}`}>
       <div className="brand-lockup">
@@ -15,9 +25,21 @@ export default function Sidebar({ open, onClose }) {
       <p className="nav-label">GENERAL</p>
       <nav className="side-nav" aria-label="Main navigation">
         <NavLink end to="/" onClick={onClose}><Icon name="grid" /><span>Welcome</span></NavLink>
-        <NavLink to="/login" onClick={onClose}><Icon name="users" /><span>Sign in</span></NavLink>
+        <NavLink to="/dashboard" onClick={onClose}><Icon name="shield" /><span>Dashboard</span></NavLink>
+        {!isAuthenticated && (
+          <NavLink to="/login" onClick={onClose}><Icon name="users" /><span>Sign in</span></NavLink>
+        )}
       </nav>
-      <div className="sidebar-bottom"><div className="help-card"><div className="help-card-mark">?</div><div><strong>TenantOS</strong><p>A workspace for your team.</p></div></div><Link to="/login" className="sidebar-cta">Continue to sign in <Icon name="arrow" size={15} /></Link></div>
+      <div className="sidebar-bottom">
+        <div className="help-card"><div className="help-card-mark">?</div><div><strong>TenantOS</strong><p>A workspace for your team.</p></div></div>
+        {isAuthenticated ? (
+          <button type="button" className="sidebar-cta sidebar-cta-btn" onClick={handleLogout}>
+            Sign out <Icon name="arrow" size={15} />
+          </button>
+        ) : (
+          <Link to="/login" className="sidebar-cta" onClick={onClose}>Continue to sign in <Icon name="arrow" size={15} /></Link>
+        )}
+      </div>
     </aside>
   );
 }

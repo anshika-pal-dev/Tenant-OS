@@ -11,7 +11,10 @@ function displayName(slug) {
   return slug.replace(/[-_]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export function resolveTenant(hostname = window.location.hostname, configuredRoot = import.meta.env.VITE_ROOT_DOMAIN) {
+export function resolveTenant(
+  hostname = window.location.hostname,
+  configuredRoot = import.meta.env.VITE_ROOT_DOMAIN || import.meta.env.VITE_BASE_DOMAIN
+) {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '').split(':')[0];
   const rootDomain = cleanDomain(configuredRoot || (host === 'lvh.me' || host.endsWith('.lvh.me') ? 'lvh.me' : ''));
 

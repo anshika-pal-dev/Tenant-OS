@@ -1,22 +1,59 @@
 const express = require('express');
 const cors = require('cors');
-
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+const tenantResolver = require('./middleware/tenantResolver');
+const { authRouter, meRouter } = require('./routes/auth');
 
 /**
- * Health check route used to verify the Express server is running.
+ * Builds the configured Express application instance.
+ * Accepts an optional tenantMiddleware override for isolated tests.
+ *
+ * @param {object} [options]
+ * @param {import('express').RequestHandler} [options.tenantMiddleware]
+ * @returns {import('express').Express}
  */
-app.get('/ping', (req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    message: 'pong',
-    service: 'tenantos-backend',
-    timestamp: new Date().toISOString(),
+function createApp(options = {}) {
+  const { tenantMiddleware = tenantResolver } = options;
+  const app = express();
+
+  app.use(cors());
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
+
+  /**
+   * Public health check route used to verify the Express server is running.
+   */
+  app.get('/ping', (req, res) => {
+    res.status(200).json({
+      status: 'ok',
+      message: 'pong',
+      service: 'tenantos-backend',
+      timestamp: new Date().toISOString(),
+    });
   });
-});
+
+  app.use('/api/auth', tenantMiddleware, authRouter);
+  app.use('/api', tenantMiddleware, meRouter);
+
+  app.use((req, res) => {
+    res.status(404).json({
+      error: 'Not found',
+      message: `Route ${req.method} ${req.originalUrl} not found`,
+    });
+  });
+
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    console.error('[Server] Unhandled error:', err);
+    res.status(err.status || 500).json({
+      error: 'Internal server error',
+      message: err.message || 'An unexpected error occurred',
+    });
+  });
+
+  return app;
+}
+
+const app = createApp();
 
 module.exports = app;
+module.exports.createApp = createApp;
