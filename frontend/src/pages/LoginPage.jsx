@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTenant } from '../context/TenantContext';
 import Icon from '../components/Icons';
 
 export default function LoginPage() {
   const [notice, setNotice] = useState('');
+  const tenant = useTenant();
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -20,7 +22,7 @@ export default function LoginPage() {
           <p className="eyebrow">YOUR WORKSPACE, IN SYNC</p>
           <h1>A calmer way to manage your team.</h1>
           <p>One secure place for your people and tenant workspace.</p>
-          <div className="story-note"><span className="story-note-icon"><Icon name="shield" size={18} /></span><span><strong>Welcome to TenantOS</strong><small>Sign in to continue to your workspace.</small></span></div>
+          <div className="story-note"><span className="story-note-icon"><Icon name="shield" size={18} /></span><span><strong>Welcome to {tenant.name}</strong><small>Sign in to continue to your workspace.</small></span></div>
         </div>
         <div className="story-footer"><span>© {new Date().getFullYear()} TenantOS</span><span>Workspace access</span></div>
         <div className="story-orb story-orb-one" /><div className="story-orb story-orb-two" />
@@ -40,7 +42,7 @@ export default function LoginPage() {
             <button className="button button-primary login-submit" type="submit">Continue <Icon name="arrow" size={17} /></button>
           </form>
           <p className="login-help">Need access? Contact your workspace administrator.</p>
-          <div className="tenant-hint"><span className="secure-dot" />Secure workspace sign in</div>
+          <div className="tenant-hint"><span className="secure-dot" />Signing in to <strong>{tenant.name}</strong></div>
         </div>
       </section>
     </main>

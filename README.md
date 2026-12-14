@@ -54,6 +54,7 @@ Tenant-OS/
 │   └── tests/           # Unit, isolation, security, RBAC & billing tests
 ├── frontend/
 │   ├── src/components/   # Reusable app shell, navbar, sidebar, icons
+│   ├── src/context/      # Tenant host context
 │   ├── src/pages/        # Login screen
 │   ├── src/App.jsx       # Client-side routes
 │   └── src/main.jsx      # React entry point
@@ -104,4 +105,4 @@ npm run dev
 
 Vite 8 requires Node.js 20.19+ or 22.12+ ([Vite guide](https://vite.dev/guide/)).
 
-Week 1 includes the React/Vite scaffold, React Router routes, reusable workspace layout, and a validated login screen. The login form is UI only; API authentication and tenant branding will be added in later weeks.
+Week 1 includes the React/Vite scaffold, React Router routes, reusable workspace layout, wildcard tenant host detection, and a validated login screen. Copy `frontend/.env.example` to `frontend/.env.local` to set the wildcard root for your environment. Run `npm run dev`, then open `http://acme.lvh.me:5173` to see the workspace resolve as Acme. API authentication and dynamic tenant branding are planned for later weeks.
