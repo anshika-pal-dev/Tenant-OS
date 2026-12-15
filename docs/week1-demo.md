@@ -26,3 +26,6 @@
 4. **Session Context & Route Guard (`AuthContext.jsx` & `ProtectedRoute.jsx`):**
    - `login({ token, user })` stores session state and persists to `localStorage`; `logout()` clears both state and storage.
    - Unauthenticated visits to protected views redirect to `/login` while preserving `state.from`.
+
+## Week 1 Tracking Verification
+- Verified multi-tenant login, JWT middleware, and protected routes on branch sreechaitanya (Dec 10).

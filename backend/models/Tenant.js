@@ -2,6 +2,32 @@ const mongoose = require('mongoose');
 
 const SUBDOMAIN_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
+const brandingSchema = new mongoose.Schema(
+  {
+    primaryColor: {
+      type: String,
+      trim: true,
+      default: '#2563eb',
+    },
+    secondaryColor: {
+      type: String,
+      trim: true,
+      default: '#0f172a',
+    },
+    logoUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    appName: {
+      type: String,
+      trim: true,
+      default: 'TenantOS',
+    },
+  },
+  { _id: false }
+);
+
 const tenantSchema = new mongoose.Schema(
   {
     name: {
@@ -37,12 +63,17 @@ const tenantSchema = new mongoose.Schema(
       default: 'active',
       required: true,
     },
+    branding: {
+      type: brandingSchema,
+      default: () => ({}),
+    },
     createdAt: {
       type: Date,
       default: Date.now,
     },
   },
   {
+    timestamps: true,
     collection: 'tenants',
   }
 );
