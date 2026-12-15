@@ -2,58 +2,33 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { comparePassword } = require('../utils/password');
+const { getSubdomain } = require('../utils/getSubdomain');
 const verifyAuth = require('../middleware/auth');
 
 const router = express.Router();
 const meRouter = express.Router();
 
-function extractSubdomainFromHost(hostHeader = '') {
-  const host = String(hostHeader).split(':')[0].trim().toLowerCase();
-  if (!host || host === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-    return null;
-  }
-
-  const baseDomain = (process.env.BASE_DOMAIN || '').trim().toLowerCase();
-  if (baseDomain && host.endsWith(`.${baseDomain}`)) {
-    const sub = host.slice(0, -(baseDomain.length + 1));
-    return sub && sub !== 'www' ? sub : null;
-  }
-
-  const parts = host.split('.');
-  if (parts.length >= 2 && parts[parts.length - 1] === 'localhost') {
-    const sub = parts.slice(0, -1).join('.');
-    return sub && sub !== 'www' ? sub : null;
-  }
-
-  if (parts.length >= 3 && parts[0] !== 'www') {
-    return parts[0];
-  }
-
-  return null;
-}
-
 router.post('/login', async (req, res) => {
   try {
-    const { email, password, subdomain: bodySubdomain, tenantId: bodyTenantId } = req.body || {};
+    const { email, password } = req.body || {};
 
     if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ message: 'Email and password are required' });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
-    const resolvedSubdomain =
-      req.tenant?.subdomain ||
-      (typeof bodySubdomain === 'string' && bodySubdomain.trim()
-        ? bodySubdomain.trim().toLowerCase()
-        : extractSubdomainFromHost(req.headers.host));
-
-    const query = { email: normalizedEmail };
-    const effectiveTenantId = req.tenant?._id || req.tenant?.id || bodyTenantId;
-    if (effectiveTenantId) {
-      query.tenantId = effectiveTenantId;
+    const effectiveTenantId = req.tenant?._id || req.tenant?.id;
+    if (!effectiveTenantId) {
+      return res.status(400).json({ message: 'Tenant context is required' });
     }
 
-    const user = await User.findOne(query);
+    const normalizedEmail = email.trim().toLowerCase();
+    const resolvedSubdomain =
+      req.tenant?.subdomain || req.tenantSubdomain || getSubdomain(req);
+
+    const user = await User.findOne({
+      email: normalizedEmail,
+      tenantId: effectiveTenantId,
+    });
     if (!user) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
