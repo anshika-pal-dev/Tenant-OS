@@ -50,7 +50,8 @@ export default function BrandingSettings() {
 
     setSaving(true);
     try {
-      const token = localStorage.getItem('token');
+      const token =
+        localStorage.getItem('tenantos_auth_token') || localStorage.getItem('token');
       const res = await fetch('/api/tenant/branding', {
         method: 'PUT',
         credentials: 'include',
