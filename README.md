@@ -86,7 +86,11 @@ Tenant-OS/
 
 ## Milestones & Progress
 
-- [ ] **Week 1 (Days 1–7):** Tenant Resolution & Wildcard UI
+- [x] **Week 1 (Days 1–7):** Tenant Resolution & Wildcard UI *(integrated on `main`; M2 `seedTenants.js`, `tenantService.js`, `/api/tenant/public`, and `docs/api.md` pending follow-up)*
+  - **M1 (Anshika Pal):** Repo/branch setup, Express `/ping` server, `getSubdomain` utility + 17 Jest tests, `tenantResolver` middleware (400/403/404 handling) + 9 `supertest` tests, full Week 1 branch integration & merge into `main`.
+  - **M2 (Yeshwanth):** Master DB schema (`docs/master-db-schema.md`), `config/masterDb.js`, and `Tenant` model.
+  - **M3 (Naresh):** React + Vite scaffold, `AppShell`/`Navbar`/`Sidebar`, `TenantContext`, and `LoginPage` UI.
+  - **M4 (Sreechaitanya):** Env examples, setup/subdomain docs, `User` schema + bcrypt helpers, JWT `/api/auth/login` + `/api/me`, `AuthContext`, `ProtectedRoute`, plus early Week 2 branding schema/API/theme provider.
 - [ ] **Week 2 (Days 8–14):** Data Segregation & Dynamic Theming (`mid-review` tag)
 - [ ] **Week 3 (Days 15–21):** RBAC & Role Management UI
 - [ ] **Week 4 (Days 22–28):** Stripe Billing & Polish (`v1.0` tag)

@@ -138,10 +138,10 @@ export function BrandingThemeProvider({ children }) {
     [branding, loadingBranding, brandingError, fetchBranding]
   );
 
-  return (
-    <BrandingContext.Provider value={contextValue}>
-      <ThemeProvider theme={theme}>{children}</ThemeProvider>
-    </BrandingContext.Provider>
+  return React.createElement(
+    BrandingContext.Provider,
+    { value: contextValue },
+    React.createElement(ThemeProvider, { theme }, children)
   );
 }
 
