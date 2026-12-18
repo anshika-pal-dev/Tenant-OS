@@ -1,8 +1,10 @@
+const EventEmitter = require('events');
 const express = require('express');
 const mongoose = require('mongoose');
 const request = require('supertest');
 const tenantResolver = require('../middleware/tenantResolver');
 const { createTenantResolver } = tenantResolver;
+const { closeAllTenantConnections } = require('../config/tenantConnections');
 const app = require('../app');
 
 const MOCK_TENANTS = {
@@ -63,7 +65,9 @@ function buildTestApp(middleware) {
 describe('tenantResolver middleware (supertest)', () => {
   const originalFindOne = mongoose.models.Tenant;
 
-  afterEach(() => {
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    await closeAllTenantConnections();
     if (originalFindOne) {
       mongoose.models.Tenant = originalFindOne;
     } else {
@@ -250,6 +254,17 @@ describe('tenantResolver middleware (supertest)', () => {
     mongoose.models.Tenant = {
       findOne: jest.fn(async ({ subdomain }) => MOCK_TENANTS[subdomain] || null),
     };
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(mongoose, 'createConnection').mockImplementation((uri, opts) => {
+      const conn = new EventEmitter();
+      conn.name = opts?.dbName || uri;
+      conn.readyState = 1;
+      conn.close = jest.fn(async () => {
+        conn.readyState = 0;
+      });
+      conn.asPromise = jest.fn(async () => conn);
+      return conn;
+    });
 
     const pingRes = await request(app).get('/ping').set('Host', 'localhost');
     expect(pingRes.status).toBe(200);
@@ -267,5 +282,6 @@ describe('tenantResolver middleware (supertest)', () => {
     expect(mongoose.models.Tenant.findOne).toHaveBeenCalledWith({ subdomain: 'company-a' });
     expect(mongoose.models.Tenant.findOne).toHaveBeenCalledWith({ subdomain: 'company-b' });
     expect(mongoose.models.Tenant.findOne).toHaveBeenCalledWith({ subdomain: 'missing' });
+    expect(mongoose.createConnection).toHaveBeenCalledTimes(2);
   });
 });

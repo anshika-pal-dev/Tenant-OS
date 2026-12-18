@@ -1,8 +1,10 @@
-const express = require('express');
+﻿const express = require('express');
 const cors = require('cors');
 const tenantResolver = require('./middleware/tenantResolver');
+const tenantDb = require('./middleware/tenantDb');
 const { authRouter, meRouter } = require('./routes/auth');
 const { tenantRouter } = require('./routes/tenant');
+const { flagsRouter } = require('./routes/flags');
 
 /**
  * Builds the configured Express application instance.
@@ -10,10 +12,14 @@ const { tenantRouter } = require('./routes/tenant');
  *
  * @param {object} [options]
  * @param {import('express').RequestHandler} [options.tenantMiddleware]
+ * @param {import('express').RequestHandler} [options.tenantDbMiddleware]
  * @returns {import('express').Express}
  */
 function createApp(options = {}) {
-  const { tenantMiddleware = tenantResolver } = options;
+  const {
+    tenantMiddleware = tenantResolver,
+    tenantDbMiddleware = tenantDb,
+  } = options;
   const app = express();
 
   app.use(cors());
@@ -32,9 +38,10 @@ function createApp(options = {}) {
     });
   });
 
-  app.use('/api/auth', tenantMiddleware, authRouter);
-  app.use('/api/tenant', tenantMiddleware, tenantRouter);
-  app.use('/api', tenantMiddleware, meRouter);
+  app.use('/api/auth', tenantMiddleware, tenantDbMiddleware, authRouter);
+  app.use('/api/tenant', tenantMiddleware, tenantDbMiddleware, tenantRouter);
+  app.use('/api/flags', tenantMiddleware, tenantDbMiddleware, flagsRouter);
+  app.use('/api', tenantMiddleware, tenantDbMiddleware, meRouter);
 
   app.use((req, res) => {
     res.status(404).json({
@@ -59,3 +66,4 @@ const app = createApp();
 
 module.exports = app;
 module.exports.createApp = createApp;
+
