@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { comparePassword } = require('../utils/password');
@@ -78,7 +78,34 @@ function getMeHandler(req, res) {
 router.get('/me', verifyAuth, getMeHandler);
 meRouter.get('/me', verifyAuth, getMeHandler);
 
+meRouter.get('/me/permissions', verifyAuth, async (req, res, next) => {
+  try {
+    const FlagModel = req.db?.models?.FeatureFlag || require('../models/FeatureFlag');
+    const enabledFlagsDocs = await FlagModel.find({ enabled: true }).select('key -_id').lean();
+    const enabledFlags = enabledFlagsDocs.map((f) => f.key);
+
+    const rawPermissions = Array.isArray(req.user?.permissions)
+      ? req.user.permissions
+      : Array.isArray(req.user?.rolePermissions)
+        ? req.user.rolePermissions
+        : [];
+
+    const permissions = [...new Set(rawPermissions)];
+
+    return res.json({
+      userId: req.user?._id || req.user?.id || null,
+      tenantId: req.tenant?._id || req.user?.tenantId || null,
+      permissions,
+      enabledFlags,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+
 module.exports = router;
 module.exports.authRouter = router;
 module.exports.meRouter = meRouter;
 module.exports.getMeHandler = getMeHandler;
+
