@@ -1,8 +1,9 @@
-const express = require('express');
+﻿const express = require('express');
 const cors = require('cors');
 const tenantResolver = require('./middleware/tenantResolver');
 const { authRouter, meRouter } = require('./routes/auth');
 const { tenantRouter } = require('./routes/tenant');
+const { flagsRouter } = require('./routes/flags');
 
 /**
  * Builds the configured Express application instance.
@@ -34,6 +35,7 @@ function createApp(options = {}) {
 
   app.use('/api/auth', tenantMiddleware, authRouter);
   app.use('/api/tenant', tenantMiddleware, tenantRouter);
+  app.use('/api/flags', tenantMiddleware, flagsRouter);
   app.use('/api', tenantMiddleware, meRouter);
 
   app.use((req, res) => {
@@ -59,3 +61,4 @@ const app = createApp();
 
 module.exports = app;
 module.exports.createApp = createApp;
+
