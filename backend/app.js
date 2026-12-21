@@ -1,9 +1,9 @@
-﻿const express = require('express');
+const express = require('express');
 const cors = require('cors');
 const tenantResolver = require('./middleware/tenantResolver');
 const tenantDb = require('./middleware/tenantDb');
 const { authRouter, meRouter } = require('./routes/auth');
-const { tenantRouter } = require('./routes/tenant');
+const { tenantRouter, getTenantPublicHandler } = require('./routes/tenant');
 const { flagsRouter } = require('./routes/flags');
 
 /**
@@ -37,6 +37,9 @@ function createApp(options = {}) {
       timestamp: new Date().toISOString(),
     });
   });
+
+  // Public tenant info for login page (no tenant DB connection needed)
+  app.get('/api/tenant/public', tenantMiddleware, getTenantPublicHandler);
 
   app.use('/api/auth', tenantMiddleware, tenantDbMiddleware, authRouter);
   app.use('/api/tenant', tenantMiddleware, tenantDbMiddleware, tenantRouter);
