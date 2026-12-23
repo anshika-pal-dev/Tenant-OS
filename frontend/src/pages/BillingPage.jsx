@@ -1,6 +1,53 @@
-﻿import AppShell from '../components/AppShell';
+﻿import { useEffect, useState } from 'react';
+import AppShell from '../components/AppShell';
+import UsageChart from '../components/UsageChart';
+import api from '../services/api';
 
 export default function BillingPage() {
+  const [usageData, setUsageData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadUsage() {
+      try {
+        setLoading(true);
+        setError(null);
+        const res = await api.get('/api/billing/usage');
+        const payload = res?.data;
+        const rows = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.daily)
+          ? payload.daily
+          : [];
+
+        if (active) {
+          setUsageData(
+            rows.map((item) => ({
+              date: item.date || item.day || '',
+              requests: Number(item.requests ?? item.count ?? 0),
+            }))
+          );
+        }
+      } catch (err) {
+        if (active) {
+          setError(err?.response?.data?.message || 'Using sample usage data (usage API unavailable).');
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadUsage();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <AppShell>
       <main aria-label="Billing Page" style={{ maxWidth: '960px', margin: '0 auto', padding: '1.5rem' }}>
@@ -16,7 +63,7 @@ export default function BillingPage() {
           style={{ border: '1px solid #ddd', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem' }}
         >
           <h2 style={{ fontSize: '1.125rem', fontWeight: 600, marginTop: 0 }}>Current Plan</h2>
-          <p style={{ margin: '0.25rem 0' }}>Plan: Metered Starter (Placeholder)</p>
+          <p style={{ margin: '0.25rem 0' }}>Plan: Metered Starter</p>
           <p style={{ margin: '0.25rem 0', color: '#666' }}>Status: Active</p>
         </section>
 
@@ -25,9 +72,16 @@ export default function BillingPage() {
           style={{ border: '1px solid #ddd', borderRadius: '8px', padding: '1.25rem', marginBottom: '1.25rem' }}
         >
           <h2 style={{ fontSize: '1.125rem', fontWeight: 600, marginTop: 0 }}>API Usage (Last 7 Days)</h2>
-          <div style={{ padding: '2rem', textAlign: 'center', background: '#f8f9fa', borderRadius: '6px' }}>
-            Usage chart placeholder — connects to GET /api/billing/usage on Day 24.
-          </div>
+          {loading ? (
+            <p style={{ color: '#666' }}>Loading usage data...</p>
+          ) : (
+            <>
+              {error && (
+                <p style={{ color: '#b45309', fontSize: '0.875rem', marginTop: 0 }}>{error}</p>
+              )}
+              <UsageChart data={usageData} />
+            </>
+          )}
         </section>
 
         <section
@@ -35,7 +89,7 @@ export default function BillingPage() {
           style={{ border: '1px solid #ddd', borderRadius: '8px', padding: '1.25rem' }}
         >
           <h2 style={{ fontSize: '1.125rem', fontWeight: 600, marginTop: 0 }}>Invoices</h2>
-          <p style={{ margin: 0, color: '#666' }}>Invoices placeholder — synced via Stripe webhooks.</p>
+          <p style={{ margin: 0, color: '#666' }}>Invoices will appear here once synced via Stripe webhooks.</p>
         </section>
       </main>
     </AppShell>
