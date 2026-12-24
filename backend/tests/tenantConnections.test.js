@@ -2,12 +2,21 @@ const EventEmitter = require('events');
 const mongoose = require('mongoose');
 const {
   tenantConnections,
+  connectionLastUsed,
+  POOL_CONFIG,
+  getPoolConfig,
+  touchTenantConnection,
+  startIdleConnectionCleanup,
+  stopIdleConnectionCleanup,
   replaceUriDbName,
   resolveTenantUri,
   getTenantConnection,
   hasTenantConnection,
+  closeIdleTenantConnections,
   closeAllTenantConnections,
 } = require('../config/tenantConnections');
+const masterDb = require('../config/masterDb');
+const { createShutdownHandler } = require('../server');
 
 function createMockConnection({ shouldFail = false, readyStateAfterConnect = 1 } = {}) {
   const conn = new EventEmitter();
@@ -32,14 +41,19 @@ function createMockConnection({ shouldFail = false, readyStateAfterConnect = 1 }
 describe('tenantConnections manager', () => {
   const originalMasterUri = process.env.MASTER_DB_URI;
   const originalBaseUri = process.env.TENANT_DB_BASE_URI;
+  const originalMaxPoolSize = process.env.TENANT_DB_MAX_POOL_SIZE;
+  const originalIdleTimeout = process.env.TENANT_DB_IDLE_TIMEOUT_MS;
 
   beforeEach(async () => {
     await closeAllTenantConnections();
     delete process.env.MASTER_DB_URI;
     delete process.env.TENANT_DB_BASE_URI;
+    delete process.env.TENANT_DB_MAX_POOL_SIZE;
+    delete process.env.TENANT_DB_IDLE_TIMEOUT_MS;
   });
 
   afterEach(async () => {
+    jest.useRealTimers();
     jest.restoreAllMocks();
     await closeAllTenantConnections();
     if (originalMasterUri !== undefined) {
@@ -51,6 +65,16 @@ describe('tenantConnections manager', () => {
       process.env.TENANT_DB_BASE_URI = originalBaseUri;
     } else {
       delete process.env.TENANT_DB_BASE_URI;
+    }
+    if (originalMaxPoolSize !== undefined) {
+      process.env.TENANT_DB_MAX_POOL_SIZE = originalMaxPoolSize;
+    } else {
+      delete process.env.TENANT_DB_MAX_POOL_SIZE;
+    }
+    if (originalIdleTimeout !== undefined) {
+      process.env.TENANT_DB_IDLE_TIMEOUT_MS = originalIdleTimeout;
+    } else {
+      delete process.env.TENANT_DB_IDLE_TIMEOUT_MS;
     }
   });
 
@@ -236,5 +260,138 @@ describe('tenantConnections manager', () => {
     expect(connA.close).toHaveBeenCalledTimes(1);
     expect(connB.close).toHaveBeenCalledTimes(1);
     expect(tenantConnections.size).toBe(0);
+    expect(connectionLastUsed.size).toBe(0);
+  });
+
+  test('passes configured maxPoolSize (default 10 and env override) to mongoose.createConnection', async () => {
+    const connA = createMockConnection();
+    const connB = createMockConnection();
+    const spy = jest
+      .spyOn(mongoose, 'createConnection')
+      .mockReturnValueOnce(connA)
+      .mockReturnValueOnce(connB);
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+
+    await getTenantConnection({
+      subdomain: 'company-a',
+      dbName: 'tenant_company_a',
+      connectionString: 'mongodb://127.0.0.1:27017/tenant_company_a',
+    });
+
+    process.env.TENANT_DB_MAX_POOL_SIZE = '25';
+    expect(getPoolConfig().maxPoolSize).toBe(25);
+
+    await getTenantConnection({
+      subdomain: 'company-b',
+      dbName: 'tenant_company_b',
+      connectionString: 'mongodb://127.0.0.1:27017/tenant_company_b',
+    });
+
+    expect(spy).toHaveBeenNthCalledWith(
+      1,
+      expect.any(String),
+      expect.objectContaining({ maxPoolSize: POOL_CONFIG.maxPoolSize })
+    );
+    expect(spy).toHaveBeenNthCalledWith(
+      2,
+      expect.any(String),
+      expect.objectContaining({ maxPoolSize: 25 })
+    );
+  });
+
+  test('closes connections idle for 30+ minutes while keeping recently used connections open', async () => {
+    const connA = createMockConnection();
+    const connB = createMockConnection();
+    jest
+      .spyOn(mongoose, 'createConnection')
+      .mockReturnValueOnce(connA)
+      .mockReturnValueOnce(connB);
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+
+    const startTime = 1_000_000;
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(startTime);
+
+    await getTenantConnection({
+      subdomain: 'company-a',
+      dbName: 'tenant_company_a',
+      connectionString: 'mongodb://127.0.0.1:27017/tenant_company_a',
+    });
+    await getTenantConnection({
+      subdomain: 'company-b',
+      dbName: 'tenant_company_b',
+      connectionString: 'mongodb://127.0.0.1:27017/tenant_company_b',
+    });
+
+    // Touch company-b after 20 minutes; leave company-a idle
+    nowSpy.mockReturnValue(startTime + 20 * 60 * 1000);
+    await getTenantConnection({
+      subdomain: 'company-b',
+      dbName: 'tenant_company_b',
+    });
+
+    // Check at +31 minutes: company-a is idle 31m (>= 30m), company-b only 11m
+    const checkTime = startTime + 31 * 60 * 1000;
+    const closed = await closeIdleTenantConnections(POOL_CONFIG.idleTimeoutMs, checkTime);
+
+    expect(closed).toEqual(['company-a']);
+    expect(connA.close).toHaveBeenCalledTimes(1);
+    expect(connB.close).not.toHaveBeenCalled();
+    expect(hasTenantConnection('company-a')).toBe(false);
+    expect(hasTenantConnection('company-b')).toBe(true);
+  });
+
+  test('background idle cleanup timer evicts expired connections automatically', async () => {
+    jest.useFakeTimers();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+
+    const connA = createMockConnection();
+    jest.spyOn(mongoose, 'createConnection').mockReturnValue(connA);
+
+    await getTenantConnection({
+      subdomain: 'company-a',
+      dbName: 'tenant_company_a',
+      connectionString: 'mongodb://127.0.0.1:27017/tenant_company_a',
+    });
+
+    // Override last-used to 31 minutes ago and stop/restart timer with short interval
+    stopIdleConnectionCleanup();
+    touchTenantConnection('company-a', Date.now() - 31 * 60 * 1000);
+    startIdleConnectionCleanup(1000, 30 * 60 * 1000);
+
+    await jest.advanceTimersByTimeAsync(1000);
+
+    expect(connA.close).toHaveBeenCalledTimes(1);
+    expect(hasTenantConnection('company-a')).toBe(false);
+  });
+
+  test('server shutdown handler closes HTTP server, all tenant connections, and Master DB', async () => {
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    const connA = createMockConnection();
+    jest.spyOn(mongoose, 'createConnection').mockReturnValue(connA);
+    const disconnectMasterSpy = jest
+      .spyOn(masterDb, 'disconnectMasterDb')
+      .mockResolvedValue(undefined);
+
+    await getTenantConnection({
+      subdomain: 'company-a',
+      dbName: 'tenant_company_a',
+      connectionString: 'mongodb://127.0.0.1:27017/tenant_company_a',
+    });
+
+    const mockServer = {
+      close: jest.fn((cb) => cb()),
+    };
+    const onExit = jest.fn();
+    const shutdown = createShutdownHandler(mockServer, { onExit });
+
+    await shutdown('SIGTERM');
+    await shutdown('SIGINT'); // second call should be a no-op
+
+    expect(mockServer.close).toHaveBeenCalledTimes(1);
+    expect(connA.close).toHaveBeenCalledTimes(1);
+    expect(disconnectMasterSpy).toHaveBeenCalledTimes(1);
+    expect(tenantConnections.size).toBe(0);
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onExit).toHaveBeenCalledWith(0);
   });
 });
