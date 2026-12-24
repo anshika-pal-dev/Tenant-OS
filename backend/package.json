@@ -11,6 +11,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "jest",
+    "seed": "node scripts/seedTenants.js",
     "audit:security": "node scripts/securityAudit.js",
     "audit:security:standalone": "node scripts/securityAudit.js --standalone"
   },
