@@ -49,7 +49,9 @@ const StatusText = styled.p`
 function getAuthHeaders() {
   const token =
     typeof window !== 'undefined'
-      ? window.localStorage?.getItem('token') || window.localStorage?.getItem('accessToken')
+      ? window.localStorage?.getItem('tenantos_auth_token') ||
+        window.localStorage?.getItem('token') ||
+        window.localStorage?.getItem('accessToken')
       : null;
   return token ? { Authorization: `Bearer ${token}` } : {};
 }

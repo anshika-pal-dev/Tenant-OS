@@ -21,7 +21,7 @@ export function PermissionProvider({ children }) {
     try {
       setLoading(true);
       setError(null);
-      const res = await api.get('/api/me/permissions');
+      const res = await api.get('/me/permissions');
       const data = res?.data || {};
       setPermissions(Array.isArray(data.permissions) ? data.permissions : []);
       setFeatureFlags(data.featureFlags && typeof data.featureFlags === 'object' ? data.featureFlags : {});

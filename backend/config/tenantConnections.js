@@ -10,6 +10,13 @@ const mongoose = require('mongoose');
 const tenantConnections = new Map();
 
 /**
+ * Last-used timestamp (epoch ms) keyed by normalized subdomain for idle eviction.
+ *
+ * @type {Map<string, number>}
+ */
+const connectionLastUsed = new Map();
+
+/**
  * In-flight connection promises keyed by normalized subdomain so concurrent
  * requests for the same tenant share a single createConnection attempt.
  *
@@ -17,14 +24,105 @@ const tenantConnections = new Map();
  */
 const pendingConnections = new Map();
 
+const DEFAULT_MAX_POOL_SIZE = 10;
+const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
+const DEFAULT_CLEANUP_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+const DEFAULT_SERVER_SELECTION_TIMEOUT_MS = 5000;
+
 /**
- * Default connection pool and idle eviction configuration (enforced in Day 11).
+ * Parses a positive integer env override with a safe default fallback.
+ *
+ * @param {string|undefined} rawValue
+ * @param {number} fallback
+ * @returns {number}
+ */
+function parsePositiveInt(rawValue, fallback) {
+  const parsed = Number(rawValue);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+/**
+ * Returns active connection pool and idle eviction settings (respecting env overrides).
+ *
+ * @returns {{ maxPoolSize: number, idleTimeoutMs: number, cleanupIntervalMs: number, serverSelectionTimeoutMS: number }}
+ */
+function getPoolConfig() {
+  return {
+    maxPoolSize: parsePositiveInt(process.env.TENANT_DB_MAX_POOL_SIZE, DEFAULT_MAX_POOL_SIZE),
+    idleTimeoutMs: parsePositiveInt(
+      process.env.TENANT_DB_IDLE_TIMEOUT_MS,
+      DEFAULT_IDLE_TIMEOUT_MS
+    ),
+    cleanupIntervalMs: parsePositiveInt(
+      process.env.TENANT_DB_CLEANUP_INTERVAL_MS,
+      DEFAULT_CLEANUP_INTERVAL_MS
+    ),
+    serverSelectionTimeoutMS: DEFAULT_SERVER_SELECTION_TIMEOUT_MS,
+  };
+}
+
+/**
+ * Default connection pool and idle eviction configuration.
  */
 const POOL_CONFIG = {
-  maxPoolSize: 10,
-  idleTimeoutMs: 30 * 60 * 1000, // 30 minutes
-  serverSelectionTimeoutMS: 5000,
+  maxPoolSize: DEFAULT_MAX_POOL_SIZE,
+  idleTimeoutMs: DEFAULT_IDLE_TIMEOUT_MS,
+  cleanupIntervalMs: DEFAULT_CLEANUP_INTERVAL_MS,
+  serverSelectionTimeoutMS: DEFAULT_SERVER_SELECTION_TIMEOUT_MS,
 };
+
+let idleCleanupTimer = null;
+
+/**
+ * Updates the last-used timestamp for a cached tenant connection.
+ *
+ * @param {string} subdomain
+ * @param {number} [timestamp=Date.now()]
+ */
+function touchTenantConnection(subdomain, timestamp = Date.now()) {
+  if (typeof subdomain === 'string' && subdomain.trim()) {
+    connectionLastUsed.set(subdomain.trim().toLowerCase(), timestamp);
+  }
+}
+
+/**
+ * Starts the background interval that closes tenant connections idle for >= idleTimeoutMs.
+ * Uses unref() so the timer never blocks process or test exit.
+ *
+ * @param {number} [intervalMs]
+ * @param {number} [idleTimeoutMs]
+ * @returns {NodeJS.Timeout}
+ */
+function startIdleConnectionCleanup(intervalMs, idleTimeoutMs) {
+  if (idleCleanupTimer) {
+    return idleCleanupTimer;
+  }
+
+  const config = getPoolConfig();
+  const resolvedInterval = intervalMs ?? config.cleanupIntervalMs;
+
+  idleCleanupTimer = setInterval(() => {
+    closeIdleTenantConnections(idleTimeoutMs).catch((err) => {
+      console.error('[TenantDB] Idle connection cleanup failed:', err?.message || err);
+    });
+  }, resolvedInterval);
+
+  if (typeof idleCleanupTimer.unref === 'function') {
+    idleCleanupTimer.unref();
+  }
+
+  return idleCleanupTimer;
+}
+
+/**
+ * Stops the background idle connection cleanup interval if active.
+ */
+function stopIdleConnectionCleanup() {
+  if (idleCleanupTimer) {
+    clearInterval(idleCleanupTimer);
+    idleCleanupTimer = null;
+  }
+}
 
 /**
  * Replaces the database path segment in a MongoDB URI while preserving
@@ -109,7 +207,7 @@ async function waitForConnectionReady(conn) {
 
 /**
  * Returns the cached Mongoose connection for a tenant, or creates and caches a new
- * per-tenant connection via mongoose.createConnection using the tenant's DB name.
+ * per-tenant connection via mongoose.createConnection using maxPoolSize and dbName.
  *
  * @param {object} tenant - Resolved tenant document from Master DB (req.tenant)
  * @param {string} tenant.subdomain - Unique tenant subdomain key
@@ -132,9 +230,11 @@ async function getTenantConnection(tenant) {
       existingConnection.readyState !== 0 &&
       existingConnection.readyState !== 3
     ) {
+      touchTenantConnection(subdomain);
       return existingConnection;
     }
     tenantConnections.delete(subdomain);
+    connectionLastUsed.delete(subdomain);
   }
 
   if (pendingConnections.has(subdomain)) {
@@ -152,10 +252,12 @@ async function getTenantConnection(tenant) {
   }
 
   const dbLabel = dbName || subdomain;
+  const poolConfig = getPoolConfig();
 
   const connectPromise = (async () => {
     const options = {
-      serverSelectionTimeoutMS: POOL_CONFIG.serverSelectionTimeoutMS,
+      maxPoolSize: poolConfig.maxPoolSize,
+      serverSelectionTimeoutMS: poolConfig.serverSelectionTimeoutMS,
       ...(dbName ? { dbName } : {}),
     };
 
@@ -163,7 +265,9 @@ async function getTenantConnection(tenant) {
 
     if (typeof conn.on === 'function') {
       conn.on('connected', () => {
-        console.log(`[TenantDB:${subdomain}] Connected to database "${dbLabel}"`);
+        console.log(
+          `[TenantDB:${subdomain}] Connected to database "${dbLabel}" (maxPoolSize=${poolConfig.maxPoolSize})`
+        );
       });
 
       conn.on('error', (err) => {
@@ -180,6 +284,7 @@ async function getTenantConnection(tenant) {
       conn.on('close', () => {
         if (tenantConnections.get(subdomain) === conn) {
           tenantConnections.delete(subdomain);
+          connectionLastUsed.delete(subdomain);
         }
       });
     }
@@ -187,9 +292,12 @@ async function getTenantConnection(tenant) {
     try {
       await waitForConnectionReady(conn);
       tenantConnections.set(subdomain, conn);
+      touchTenantConnection(subdomain);
+      startIdleConnectionCleanup();
       return conn;
     } catch (error) {
       tenantConnections.delete(subdomain);
+      connectionLastUsed.delete(subdomain);
       if (typeof conn.close === 'function') {
         await conn.close().catch(() => {});
       }
@@ -217,13 +325,54 @@ function hasTenantConnection(subdomain) {
 }
 
 /**
- * Closes all cached per-tenant Mongoose connections and clears the connection Map.
+ * Closes any cached tenant connections that have been idle for at least idleTimeoutMs
+ * (defaults to 30 minutes) and removes them from the cache.
+ *
+ * @param {number} [idleTimeoutMs]
+ * @param {number} [now=Date.now()]
+ * @returns {Promise<string[]>} Subdomains whose idle connections were closed
+ */
+async function closeIdleTenantConnections(
+  idleTimeoutMs = getPoolConfig().idleTimeoutMs,
+  now = Date.now()
+) {
+  const closedSubdomains = [];
+  const closeTasks = [];
+
+  for (const [subdomain, conn] of Array.from(tenantConnections.entries())) {
+    const lastUsed = connectionLastUsed.get(subdomain) ?? 0;
+    const idleMs = now - lastUsed;
+
+    if (idleMs >= idleTimeoutMs) {
+      tenantConnections.delete(subdomain);
+      connectionLastUsed.delete(subdomain);
+      closedSubdomains.push(subdomain);
+
+      console.log(
+        `[TenantDB:${subdomain}] Closing idle connection (idle ${Math.round(idleMs / 60000)}m)`
+      );
+
+      if (conn && typeof conn.close === 'function') {
+        closeTasks.push(conn.close().catch(() => {}));
+      }
+    }
+  }
+
+  await Promise.all(closeTasks);
+  return closedSubdomains;
+}
+
+/**
+ * Closes all cached per-tenant Mongoose connections, stops the idle cleanup timer,
+ * and clears internal tracking Maps (used during graceful server shutdown).
  *
  * @returns {Promise<void>}
  */
 async function closeAllTenantConnections() {
+  stopIdleConnectionCleanup();
   const entries = Array.from(tenantConnections.values());
   tenantConnections.clear();
+  connectionLastUsed.clear();
   pendingConnections.clear();
 
   await Promise.all(
@@ -235,11 +384,17 @@ async function closeAllTenantConnections() {
 
 module.exports = {
   tenantConnections,
+  connectionLastUsed,
   pendingConnections,
   POOL_CONFIG,
+  getPoolConfig,
+  touchTenantConnection,
+  startIdleConnectionCleanup,
+  stopIdleConnectionCleanup,
   replaceUriDbName,
   resolveTenantUri,
   getTenantConnection,
   hasTenantConnection,
+  closeIdleTenantConnections,
   closeAllTenantConnections,
 };

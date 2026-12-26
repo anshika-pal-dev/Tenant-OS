@@ -1,60 +1,50 @@
-﻿const assert = require('node:assert/strict');
+﻿const request = require('supertest');
 const { createApp } = require('../app');
 
-async function run() {
-  const store = new Map();
-  const mockFlagModel = {
-    find: () => ({
-      sort: () => ({
-        lean: async () => Array.from(store.values()),
+describe('feature flags API routes', () => {
+  function buildMockFlagsApp() {
+    const store = new Map();
+    const mockFlagModel = {
+      find: () => ({
+        sort: () => ({
+          lean: async () => Array.from(store.values()),
+        }),
       }),
-    }),
-    findOneAndUpdate: async (filter, update) => {
-      const existing = store.get(filter.key) || { key: filter.key, enabled: false };
-      const next = {
-        ...existing,
-        ...(update.$setOnInsert || {}),
-        ...(update.$set || {}),
-        key: filter.key,
-      };
-      store.set(filter.key, next);
-      return next;
-    },
-  };
+      findOneAndUpdate: async (filter, update) => {
+        const existing = store.get(filter.key) || { key: filter.key, enabled: false };
+        const next = {
+          ...existing,
+          ...(update.$setOnInsert || {}),
+          ...(update.$set || {}),
+          key: filter.key,
+        };
+        store.set(filter.key, next);
+        return next;
+      },
+    };
 
-  const app = createApp({
-    tenantMiddleware: (req, _res, next) => {
-      req.tenant = { _id: 't1' };
-      next();
-    },
-    tenantDbMiddleware: (req, _res, next) => {
-      req.db = { models: { FeatureFlag: mockFlagModel } };
-      next();
-    },
-  });
-
-  const server = app.listen(0);
-  try {
-    const { port } = server.address();
-    const base = `http://127.0.0.1:${port}`;
-
-    const unauthPut = await fetch(`${base}/api/flags/billing_v2`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled: true }),
+    return createApp({
+      tenantMiddleware: (req, _res, next) => {
+        req.tenant = { _id: 't1', subdomain: 'company-a' };
+        next();
+      },
+      tenantDbMiddleware: (req, _res, next) => {
+        req.db = { models: { FeatureFlag: mockFlagModel } };
+        next();
+      },
     });
-    assert.ok([401, 403].includes(unauthPut.status), `Expected 401/403, got ${unauthPut.status}`);
-
-    const listRes = await fetch(`${base}/api/flags`);
-    assert.equal(listRes.status, 200);
-    const listBody = await listRes.json();
-    assert.ok(Array.isArray(listBody.flags));
-  } finally {
-    server.close();
   }
-}
 
-run().catch((err) => {
-  console.error(err);
-  process.exit(1);
+  test('rejects unauthenticated PUT /api/flags/:key and lists flags on GET /api/flags', async () => {
+    const app = buildMockFlagsApp();
+
+    const unauthPut = await request(app)
+      .put('/api/flags/billing_v2')
+      .send({ enabled: true });
+    expect([401, 403]).toContain(unauthPut.status);
+
+    const listRes = await request(app).get('/api/flags');
+    expect(listRes.status).toBe(200);
+    expect(Array.isArray(listRes.body.flags)).toBe(true);
+  });
 });

@@ -1,7 +1,9 @@
-﻿const express = require('express');
+const express = require('express');
 const mongoose = require('mongoose');
 const Tenant = require('../models/Tenant');
 const verifyAuth = require('../middleware/auth');
+const { getSubdomain } = require('../utils/getSubdomain');
+const { findTenantBySubdomain } = require('../services/tenantService');
 
 const router = express.Router();
 
@@ -218,11 +220,63 @@ async function updateTenantBrandingHandler(req, res) {
   }
 }
 
+function formatPublicTenantResponse(tenant) {
+  return {
+    name: tenant.name,
+    subdomain: tenant.subdomain
+  };
+}
+
+async function getTenantPublicHandler(req, res, next) {
+  try {
+    let tenant = req.tenant;
+
+    if (!tenant) {
+      const subdomain = getSubdomain(req);
+      if (!subdomain) {
+        return res.status(404).json({
+          error: 'Tenant not found',
+          code: 'TENANT_SUBDOMAIN_MISSING',
+          message: 'Subdomain could not be resolved from request host'
+        });
+      }
+
+      tenant = await findTenantBySubdomain(subdomain);
+      if (!tenant) {
+        return res.status(404).json({
+          error: 'Tenant not found',
+          code: 'TENANT_NOT_FOUND',
+          subdomain,
+          message: `No tenant registered for subdomain "${subdomain}"`
+        });
+      }
+
+      const tenantStatus =
+        typeof tenant.status === 'string' ? tenant.status.trim().toLowerCase() : null;
+      if ((tenantStatus && tenantStatus !== 'active') || tenant.isActive === false) {
+        return res.status(403).json({
+          error: 'Tenant inactive',
+          code: 'TENANT_INACTIVE',
+          status: tenantStatus || 'inactive',
+          message: `Tenant "${subdomain}" is ${tenantStatus || 'inactive'} and cannot accept requests`
+        });
+      }
+    }
+
+    return res.status(200).json(formatPublicTenantResponse(tenant));
+  } catch (err) {
+    return next(err);
+  }
+}
+
+router.get('/public', getTenantPublicHandler);
 router.get('/branding', getTenantBrandingHandler);
 router.put('/branding', verifyAuth, updateTenantBrandingHandler);
 
 module.exports = router;
 module.exports.tenantRouter = router;
+module.exports.getTenantPublicHandler = getTenantPublicHandler;
+module.exports.formatPublicTenantResponse = formatPublicTenantResponse;
 module.exports.getTenantBrandingHandler = getTenantBrandingHandler;
 module.exports.updateTenantBrandingHandler = updateTenantBrandingHandler;
 module.exports.DEFAULT_BRANDING = DEFAULT_BRANDING;

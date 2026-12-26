@@ -5,6 +5,7 @@ const request = require('supertest');
 const tenantResolver = require('../middleware/tenantResolver');
 const { createTenantResolver } = tenantResolver;
 const { closeAllTenantConnections } = require('../config/tenantConnections');
+const { clearTenantCache } = require('../services/tenantService');
 const app = require('../app');
 
 const MOCK_TENANTS = {
@@ -67,6 +68,7 @@ describe('tenantResolver middleware (supertest)', () => {
 
   afterEach(async () => {
     jest.restoreAllMocks();
+    clearTenantCache();
     await closeAllTenantConnections();
     if (originalFindOne) {
       mongoose.models.Tenant = originalFindOne;

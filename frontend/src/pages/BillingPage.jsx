@@ -15,7 +15,7 @@ export default function BillingPage() {
       try {
         setLoading(true);
         setError(null);
-        const res = await api.get('/api/billing/usage');
+        const res = await api.get('/billing/usage');
         const payload = res?.data;
         const rows = Array.isArray(payload)
           ? payload
