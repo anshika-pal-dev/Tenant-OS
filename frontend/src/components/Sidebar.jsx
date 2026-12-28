@@ -55,7 +55,11 @@ export default function Sidebar({ open, onClose }) {
             type="button"
             className="sidebar-cta sidebar-cta-btn"
             onClick={handleLogout}
-            style={primaryColor ? { backgroundColor: primaryColor, borderColor: primaryColor } : undefined}
+            style={
+              primaryColor
+                ? { backgroundColor: primaryColor, borderColor: primaryColor, color: '#ffffff' }
+                : undefined
+            }
           >
             Sign out <Icon name="arrow" size={15} />
           </button>
@@ -64,7 +68,11 @@ export default function Sidebar({ open, onClose }) {
             to="/login"
             className="sidebar-cta"
             onClick={onClose}
-            style={primaryColor ? { backgroundColor: primaryColor, borderColor: primaryColor } : undefined}
+            style={
+              primaryColor
+                ? { backgroundColor: primaryColor, borderColor: primaryColor, color: '#ffffff' }
+                : undefined
+            }
           >
             Continue to sign in <Icon name="arrow" size={15} />
           </Link>

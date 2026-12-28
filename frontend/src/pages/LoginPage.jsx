@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icons';
 import { useAuth } from '../context/AuthContext';
 import { useTenant } from '../context/TenantContext';
+import { useBranding } from '../theme/brandingTheme';
 import api from '../services/api';
 import { validateLoginForm } from '../utils/loginValidation';
 
@@ -15,7 +16,10 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const tenant = useTenant();
+  const { branding } = useBranding();
   const { isAuthenticated, login } = useAuth();
+  const displayName =
+    (branding?.appName && branding.appName !== 'TenantOS' ? branding.appName : tenant.name) || 'TenantOS';
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTarget = location.state?.from?.pathname || '/dashboard';
@@ -61,7 +65,16 @@ export default function LoginPage() {
     <main className="login-page">
       <section className="login-story">
         <Link className="login-brand" to="/">
-          <div className="brand-mark"><Icon name="building" size={21} /></div><strong>TenantOS</strong>
+          {branding?.logoUrl ? (
+            <img
+              src={branding.logoUrl}
+              alt={`${displayName} logo`}
+              style={{ maxHeight: '35px', maxWidth: '35px', objectFit: 'contain', borderRadius: '8px', background: '#fff', padding: '2px' }}
+            />
+          ) : (
+            <div className="brand-mark"><Icon name="building" size={21} /></div>
+          )}
+          <strong>{displayName}</strong>
         </Link>
         <div className="story-copy">
           <p className="eyebrow">YOUR WORKSPACE, IN SYNC</p>
@@ -70,17 +83,17 @@ export default function LoginPage() {
           <div className="story-note">
             <span className="story-note-icon"><Icon name="shield" size={18} /></span>
             <span>
-              <strong>Welcome to {tenant.name}</strong>
+              <strong>Welcome to {displayName}</strong>
               <small>Sign in to continue to your workspace.</small>
             </span>
           </div>
         </div>
-        <div className="story-footer"><span>© {new Date().getFullYear()} TenantOS</span><span>Workspace access</span></div>
+        <div className="story-footer"><span>© {new Date().getFullYear()} {displayName}</span><span>Workspace access</span></div>
         <div className="story-orb story-orb-one" /><div className="story-orb story-orb-two" />
       </section>
       <section className="login-panel">
         <div className="login-form-wrap">
-          <Link className="mobile-login-brand" to="/"><div className="brand-mark"><Icon name="building" size={21} /></div><strong>TenantOS</strong></Link>
+          <Link className="mobile-login-brand" to="/"><div className="brand-mark"><Icon name="building" size={21} /></div><strong>{displayName}</strong></Link>
           <p className="eyebrow">WELCOME BACK</p>
           <h2>Sign in to your workspace</h2>
           <p className="login-intro">Enter your account details to continue.</p>
@@ -138,7 +151,7 @@ export default function LoginPage() {
             </button>
           </form>
           <p className="login-help">Need access? Contact your workspace administrator.</p>
-          <div className="tenant-hint"><span className="secure-dot" />Signing in to <strong>{tenant.name}</strong></div>
+          <div className="tenant-hint"><span className="secure-dot" />Signing in to <strong>{displayName}</strong></div>
         </div>
       </section>
     </main>

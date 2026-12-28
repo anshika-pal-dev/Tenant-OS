@@ -128,6 +128,14 @@ export function BrandingThemeProvider({ children }) {
 
   const theme = useMemo(() => buildTheme(branding), [branding]);
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const rootStyle = document.documentElement?.style;
+    if (!rootStyle) return;
+    rootStyle.setProperty('--primary', theme.colors.primary);
+    rootStyle.setProperty('--secondary', theme.colors.secondary);
+  }, [theme.colors.primary, theme.colors.secondary]);
+
   const contextValue = useMemo(
     () => ({
       branding,
