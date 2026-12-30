@@ -1,28 +1,16 @@
-﻿# TenantOS Final Demo Script (M4 - Day 28)
+﻿# TenantOS Final Review Demo Script (Module M4)
 
-## Pre-Demo Setup
-- Ensure MongoDB Atlas (or local master + tenant DBs) is seeded with `company-a` (blue branding, logo A) and `company-b` (green branding, logo B).
-- Start the Express backend and Vite frontend using local subdomain hosts (`company-a.localhost`, `company-b.localhost`, or `1vh.me`).
-- Have browser tabs or API clients ready for Admin, Manager, and Viewer tokens.
+## Pre-Demo Checks (5 Minutes Before Call)
+- Start backend (`PORT=5000`) and Vite frontend (`5173`), or verify Docker/Nginx containers are up.
+- Confirm `company-a.localhost` and `company-b.localhost` resolve to `127.0.0.1`.
+- Open GitHub branch `sreechaitanya` (`infotact` and `origin`) and `docs/viva-qa.md` for quick reference.
 
-## 1. Two Tenants & Dynamic Themes (1 min)
-- Open `company-a` and `company-b` side by side on `/login` and `/dashboard`.
-- Point out CSS variables (`--primary`, `--secondary`), logos, and app names loaded from `GET /api/tenant/branding`.
+## 4-Minute Walkthrough
+1. **Multi-Tenant Auth & Isolation (~60s):** Log in on `company-a.localhost` via `POST /api/auth/login` (1h JWT with `userId`, `tenantId`, `subdomain`), then show that replaying it against `company-b.localhost` is rejected (`403 Forbidden`).
+2. **Dynamic Branding (~45s):** Open `company-a.localhost` and `company-b.localhost` side by side to prove `BrandingThemeProvider` updates logo, app name, and `--primary` / `--secondary` CSS variables from one shared build.
+3. **RBAC & Feature Flags (~60s):** Compare an Admin vs. Viewer session (`GET /api/me/permissions`, `useCan()`), then toggle a flag via `PUT /api/flags/:key` and reference `backend/tests/flags.test.js`.
+4. **Billing & Packaging (~75s):** Open `BillingPage.jsx` with the 7-day Recharts `UsageChart.jsx` (and mention the safe fallback when unseeded), then flash the Dockerfiles and `docs/` reference set.
 
-## 2. Security Audit & Tenant Isolation (1–2 min)
-- Log in as a `company-a` user to obtain a tenant-scoped JWT.
-- Replay that JWT against a `company-b` route (or run `scripts/securityAudit.js`) and confirm `403` rejection.
-- Show that tenant-scoped collections (`Users`, `Roles`, `FeatureFlags`) stay isolated per tenant database.
-
-## 3. RBAC & Feature Flags (1–2 min)
-- Open `BrandingSettingsPage` and toggle a feature flag via `FeatureFlagToggles` (`PUT /api/flags/:key`).
-- Refresh or inspect `GET /api/me/permissions` to verify `PermissionContext` and `useCan()` reflect effective permissions and enabled flags.
-- Compare Viewer vs. Admin UI access (restricted actions/links hidden via `useCan`).
-
-## 4. Billing & Usage Dashboard (1 min)
-- Navigate to `BillingPage` to show the plan card, invoices section, and 7-day `UsageChart` backed by `GET /api/billing/usage`.
-- Briefly mention the usage tracking middleware, metered Stripe subscription/webhook flow, and fallback state if the billing endpoint is offline.
-
-## 5. Wrap-Up & Architecture Summary (30 sec)
-- Recap the request flow: subdomain resolution -> pooled Mongoose `req.db` -> JWT `tenantId` check -> `authorize(action, resource)`.
-
+## Backup Checks
+- If `GET /api/billing/usage` has no seeded rows locally, confirm the fallback chart renders cleanly without console crashes.
+- If a subdomain fails to resolve, fall back to the OS hosts mapping documented in `docs/troubleshooting.md`.
