@@ -1,15 +1,25 @@
-﻿# TenantOS Deployment Smoke Test Results (M4 - Day 27)
+﻿# TenantOS Smoke Test Log (Module M4)
 
-- **Date:** 2026-12-23
-- **Branch:** `sreechaitanya` (`25075c5`)
-- **Environment:** Local / pre-deployment verification (pending live Atlas & container URLs)
+Date: 2026-12-31
+Branch: sreechaitanya
+Remotes: infotact (Tenant-OS-M4), origin (Tenant-OS)
 
-## Checklist Results
-
-| Area | Check | Status | Notes |
-| --- | --- | --- | --- |
-| Login & Auth | `POST /api/auth/login` & JWT `tenantId` guard | Pending live run | Auth middleware & `/api/me/permissions` wired; verify against seeded users |
-| Dynamic Theme | `company-a` vs `company-b` branding & CSS vars | Pending live run | `BrandingSettingsPage` mounts `FeatureFlagToggles`; capture side-by-side screenshots |
-| Tenant Isolation | Cross-tenant token rejected (`403`), DB per tenant | Pending live run | Confirm M1/M2 `securityAudit.js` and isolation suites pass |
-| RBAC & Flags | `GET /api/flags`, `PUT /api/flags/:key`, `useCan` | Verified (unit/route) | `backend/tests/flags.test.js` covers route & auth guards; `PermissionContext` in place |
-| Billing & Usage | `BillingPage`, `UsageChart`, `GET /api/billing/usage` | Pending live run | UI connected with safe fallback when backend billing route is offline |
+## Checks
+1. **Subdomain & Login (`POST /api/auth/login`)**
+   - Expected: 1-hour JWT scoped to `userId`, `tenantId`, and `subdomain` on `company-a.localhost`.
+   - Status: [VERIFY LOCALLY]
+2. **Cross-Tenant Isolation**
+   - Expected: Replaying a `company-a` token against `company-b.localhost` returns `403 Forbidden`.
+   - Status: [VERIFY LOCALLY]
+3. **Dynamic Branding (`GET /api/tenant/branding`)**
+   - Expected: `company-a.localhost` and `company-b.localhost` apply distinct `--primary` / `--secondary` CSS variables, app names, and logos.
+   - Status: [VERIFY LOCALLY]
+4. **RBAC & Feature Flags (`GET /api/me/permissions`, `GET/PUT /api/flags/:key`)**
+   - Expected: Admin sees toggles; Viewer controls are hidden via `useCan()`; `backend/tests/flags.test.js` passes.
+   - Status: [VERIFY LOCALLY]
+5. **Billing & Fallback (`GET /api/billing/usage`)**
+   - Expected: `BillingPage.jsx` renders 7-day `UsageChart.jsx` and falls back safely if unseeded.
+   - Status: [VERIFY LOCALLY]
+6. **Container / Build Check**
+   - Expected: Backend and frontend/Nginx Dockerfiles build without errors.
+   - Status: [VERIFY LOCALLY]
