@@ -1,25 +1,31 @@
-﻿# TenantOS Smoke Test Log (Module M4)
+﻿# TenantOS Smoke Test Log & Runbook (Module M4)
 
-Date: 2026-12-31
-Branch: sreechaitanya
-Remotes: infotact (Tenant-OS-M4), origin (Tenant-OS)
+- **Date:** 2027-01-01
+- **Branch:** sreechaitanya
+- **Remotes:** infotact (Tenant-OS-M4), origin (Tenant-OS)
 
-## Checks
-1. **Subdomain & Login (`POST /api/auth/login`)**
-   - Expected: 1-hour JWT scoped to `userId`, `tenantId`, and `subdomain` on `company-a.localhost`.
-   - Status: [VERIFY LOCALLY]
-2. **Cross-Tenant Isolation**
-   - Expected: Replaying a `company-a` token against `company-b.localhost` returns `403 Forbidden`.
-   - Status: [VERIFY LOCALLY]
-3. **Dynamic Branding (`GET /api/tenant/branding`)**
-   - Expected: `company-a.localhost` and `company-b.localhost` apply distinct `--primary` / `--secondary` CSS variables, app names, and logos.
-   - Status: [VERIFY LOCALLY]
-4. **RBAC & Feature Flags (`GET /api/me/permissions`, `GET/PUT /api/flags/:key`)**
-   - Expected: Admin sees toggles; Viewer controls are hidden via `useCan()`; `backend/tests/flags.test.js` passes.
-   - Status: [VERIFY LOCALLY]
-5. **Billing & Fallback (`GET /api/billing/usage`)**
-   - Expected: `BillingPage.jsx` renders 7-day `UsageChart.jsx` and falls back safely if unseeded.
-   - Status: [VERIFY LOCALLY]
-6. **Container / Build Check**
-   - Expected: Backend and frontend/Nginx Dockerfiles build without errors.
-   - Status: [VERIFY LOCALLY]
+## Quick Verification Commands
+    # 1. Backend tests (RBAC / feature flags)
+    cd backend; npm test; cd ..
+
+    # 2. Subdomain login & cross-tenant check (replace <TOKEN> with company-a JWT)
+    curl.exe -s -H "Host: company-a.localhost" -H "Content-Type: application/json" -d "{\"email\":\"admin@company-a.test\",\"password\":\"changeme\"}" http://localhost:5000/api/auth/login
+    curl.exe -i -s -H "Host: company-b.localhost" -H "Authorization: Bearer <TOKEN>" http://localhost:5000/api/me
+
+    # 3. Branding & billing endpoints
+    curl.exe -s -H "Host: company-a.localhost" http://localhost:5000/api/tenant/branding
+    curl.exe -i -s -H "Host: company-a.localhost" -H "Authorization: Bearer <TOKEN>" http://localhost:5000/api/billing/usage
+
+    # 4. Docker build check
+    docker build -t tenantos-backend ./backend
+    docker build -t tenantos-frontend ./frontend
+
+## Results Matrix (Fill After Running)
+| Check | Target | Expected Result | Actual Status |
+| :--- | :--- | :--- | :--- |
+| Auth & JWT | POST /api/auth/login | 1h JWT with userId, tenantId, subdomain | Pending local run |
+| Cross-Tenant Guard | company-a token on company-b | 403 Forbidden | Pending local run |
+| Dynamic Branding | GET /api/tenant/branding | Distinct colors, logo, app name | Pending local run |
+| Flags & RBAC | backend/tests/flags.test.js | Tests pass; Viewer controls hidden | Pending local run |
+| Billing Fallback | GET /api/billing/usage | Chart renders; safe fallback if unseeded | Pending local run |
+| Containers | backend & frontend Dockerfiles | Clean image build | Pending local run |
