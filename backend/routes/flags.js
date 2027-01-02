@@ -1,6 +1,7 @@
 ﻿const express = require('express');
 const router = express.Router();
 const verifyAuth = require('../middleware/auth');
+const authorize = require('../middleware/authorize');
 const FeatureFlag = require('../models/FeatureFlag');
 
 // GET /api/flags - list tenant feature flags
@@ -15,7 +16,7 @@ router.get('/', async (req, res, next) => {
 });
 
 // PUT /api/flags/:key - upsert/toggle a feature flag by key
-router.put('/:key', verifyAuth, async (req, res, next) => {
+router.put('/:key', verifyAuth, authorize('update', 'settings'), async (req, res, next) => {
   try {
     const key = String(req.params.key || '').trim().toLowerCase();
     if (!key) {
