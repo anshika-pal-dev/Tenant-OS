@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Tenant = require('../models/Tenant');
 const verifyAuth = require('../middleware/auth');
+const authorize = require('../middleware/authorize');
 const { getSubdomain } = require('../utils/getSubdomain');
 const { findTenantBySubdomain } = require('../services/tenantService');
 
@@ -271,7 +272,7 @@ async function getTenantPublicHandler(req, res, next) {
 
 router.get('/public', getTenantPublicHandler);
 router.get('/branding', getTenantBrandingHandler);
-router.put('/branding', verifyAuth, updateTenantBrandingHandler);
+router.put('/branding', verifyAuth, authorize('update', 'settings'), updateTenantBrandingHandler);
 
 module.exports = router;
 module.exports.tenantRouter = router;

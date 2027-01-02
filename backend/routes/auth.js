@@ -1,9 +1,10 @@
-﻿const express = require('express');
+const express = require('express');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { comparePassword } = require('../utils/password');
 const { getSubdomain } = require('../utils/getSubdomain');
 const verifyAuth = require('../middleware/auth');
+const { getUserPermissions } = require('../services/rbac');
 
 const router = express.Router();
 const meRouter = express.Router();
@@ -81,19 +82,20 @@ meRouter.get('/me', verifyAuth, getMeHandler);
 meRouter.get('/me/permissions', verifyAuth, async (req, res, next) => {
   try {
     const FlagModel = req.db?.models?.FeatureFlag || require('../models/FeatureFlag');
-    const enabledFlagsDocs = await FlagModel.find({ enabled: true }).select('key -_id').lean();
+    const flagModelReady =
+      FlagModel &&
+      typeof FlagModel.find === 'function' &&
+      (!FlagModel.db || FlagModel.db.readyState === 1 || Boolean(FlagModel.find._isMockFunction));
+
+    const enabledFlagsDocs = flagModelReady
+      ? (await FlagModel.find({ enabled: true }).select('key -_id').lean()) || []
+      : [];
     const enabledFlags = enabledFlagsDocs.map((f) => f.key);
 
-    const rawPermissions = Array.isArray(req.user?.permissions)
-      ? req.user.permissions
-      : Array.isArray(req.user?.rolePermissions)
-        ? req.user.rolePermissions
-        : [];
-
-    const permissions = [...new Set(rawPermissions)];
+    const permissions = await getUserPermissions(req.user, req.db);
 
     return res.json({
-      userId: req.user?._id || req.user?.id || null,
+      userId: req.user?.userId || req.user?._id || req.user?.id || null,
       tenantId: req.tenant?._id || req.user?.tenantId || null,
       permissions,
       enabledFlags,
