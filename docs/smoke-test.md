@@ -1,8 +1,9 @@
 ﻿# TenantOS Smoke Test Log & Runbook (Module M4)
 
-- **Date:** 2027-01-01
+- **Last Updated:** 2027-01-02
 - **Branch:** sreechaitanya
 - **Remotes:** infotact (Tenant-OS-M4), origin (Tenant-OS)
+- **Review Window:** Jan 5-10 (Final Review)
 
 ## Quick Verification Commands
     # 1. Backend tests (RBAC / feature flags)
@@ -29,3 +30,8 @@
 | Flags & RBAC | backend/tests/flags.test.js | Tests pass; Viewer controls hidden | Pending local run |
 | Billing Fallback | GET /api/billing/usage | Chart renders; safe fallback if unseeded | Pending local run |
 | Containers | backend & frontend Dockerfiles | Clean image build | Pending local run |
+
+## Pre-Review Sign-Off Notes
+- Confirm branch sreechaitanya is merged or PR-ready with M1 on main.
+- Capture two-subdomain branding screenshots and keep docs/viva-qa.md open during Q&A.
+- Record any last-minute port, env, or seed-data caveats before presenting.
