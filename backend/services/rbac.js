@@ -127,6 +127,24 @@ function deduplicateIds(rawIds) {
 }
 
 /**
+ * Checks whether a Mongoose-like model exposes `methodName` and is backed by an active
+ * connection (or is a plain/Jest mock object) so disconnected Mongoose models never buffer.
+ *
+ * @param {object|null|undefined} model
+ * @param {string} methodName
+ * @returns {boolean}
+ */
+function isQueryableModel(model, methodName) {
+  if (!model || typeof model[methodName] !== 'function') {
+    return false;
+  }
+  if (model.db && typeof model.db.readyState === 'number' && model.db.readyState !== 1) {
+    return Boolean(model[methodName]._isMockFunction || typeof model[methodName].mock === 'object');
+  }
+  return true;
+}
+
+/**
  * Fetches `roleIds` from the User model when `verifyAuth` attached only identity claims
  * without role assignments.
  *
@@ -150,9 +168,9 @@ async function fetchUserRoleIdsFromDb(user, options) {
     : { _id: userId };
 
   let userDoc = null;
-  if (typeof UserModel.findOne === 'function') {
+  if (isQueryableModel(UserModel, 'findOne')) {
     userDoc = await resolveQuery(UserModel.findOne(filter));
-  } else if (typeof UserModel.findById === 'function') {
+  } else if (isQueryableModel(UserModel, 'findById')) {
     userDoc = await resolveQuery(UserModel.findById(userId));
   }
 
@@ -213,7 +231,7 @@ async function loadUserRoles(user, dbOrOptions) {
     loadedRoles = (await options.loadRoles(uniqueIds, user, options)) || [];
   } else {
     const RoleModel = resolveModel('Role', '../models/Role.js', options);
-    if (RoleModel && typeof RoleModel.find === 'function') {
+    if (isQueryableModel(RoleModel, 'find')) {
       loadedRoles = (await resolveQuery(RoleModel.find({ _id: { $in: uniqueIds } }))) || [];
     }
   }

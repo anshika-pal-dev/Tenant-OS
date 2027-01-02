@@ -94,7 +94,9 @@ Tenant-OS/
 - [x] **Week 2 (Days 8–14):** Data Segregation & Dynamic Theming (`mid-review` tag)
   - **M1 (Anshika Pal):** Per-tenant Mongoose connection manager (`config/tenantConnections.js`), `req.db` middleware (`middleware/tenantDb.js`), `maxPoolSize` & 30-min idle cleanup + graceful shutdown (`server.js`), cross-tenant JWT `403` block (`middleware/auth.js`), `scripts/securityAudit.js`, Week 2 merge & `mid-review` tag.
   - **M4 (Sreechaitanya):** Tenant `branding` sub-schema, `GET/PUT /api/tenant/branding`, `BrandingThemeProvider` (`styled-components`), `BrandingSettingsPage`, plus early Week 3/4 feature flags, `PermissionContext`, and billing UI/docs.
-- [ ] **Week 3 (Days 15–21):** RBAC & Role Management UI
+- [x] **Week 3 (Days 15–21):** RBAC & Role Management UI *(RBAC engine, route guards & M4 docs integrated on `main`; M2 Role/User/Invite APIs and M3 Roles/Users UI pending teammate follow-up)*
+  - **M1 (Anshika Pal):** RBAC architecture spec (`docs/rbac-design.md`), 25-permission catalog & wildcard expansion helpers (`constants/permissions.js`), role-merging `can()`/`getUserPermissions()` service (`services/rbac.js`), `authorize(action, resource)` middleware (`middleware/authorize.js`), route guards on `PUT /api/tenant/branding` & `PUT /api/flags/:key`, RBAC matrix tests (`tests/rbacMatrix.test.js`), `GET /api/me/permissions` RBAC integration, dashboard CSS variable theme fix, and Week 3 merge into `main`.
+  - **M4 (Sreechaitanya):** Reference docs & checklists (`docs/api-reference.md`, `docs/env-reference.md`, `docs/review-checklist.md`, `docs/viva-qa.md`, `docs/troubleshooting.md`, `docs/demo-script.md`, `docs/smoke-test.md`), building on merged flags API/UI and `PermissionContext`.
 - [ ] **Week 4 (Days 22–28):** Stripe Billing & Polish (`v1.0` tag)
 
 ---

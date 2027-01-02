@@ -237,17 +237,48 @@ describe('RBAC permission matrix across Admin, Manager, and Viewer (Day 20)', ()
     }
   );
 
-  test('authenticated endpoints /api/me and /api/me/permissions allow Admin, Manager, and Viewer', async () => {
-    for (const roleName of ['Admin', 'Manager', 'Viewer']) {
+  test('authenticated endpoints /api/me and /api/me/permissions return resolved role permissions for Admin, Manager, and Viewer', async () => {
+    const roleExpectations = [
+      {
+        roleName: 'Admin',
+        userId: 'u-admin',
+        expectedIncludes: ['users:create', 'roles:delete', 'billing:manage', 'settings:update'],
+        expectedCount: 25,
+      },
+      {
+        roleName: 'Manager',
+        userId: 'u-manager',
+        expectedIncludes: ['users:create', 'projects:delete', 'settings:update', 'billing:read'],
+        expectedExcludes: ['roles:create', 'billing:manage'],
+      },
+      {
+        roleName: 'Viewer',
+        userId: 'u-viewer',
+        expectedIncludes: ['users:read', 'roles:read', 'projects:read', 'settings:read'],
+        expectedExcludes: ['settings:update', 'billing:read'],
+      },
+    ];
+
+    for (const item of roleExpectations) {
       const meRes = await request(app)
         .get('/api/me')
-        .set('Authorization', `Bearer ${tokens[roleName]}`);
+        .set('Authorization', `Bearer ${tokens[item.roleName]}`);
       expect(meRes.status).toBe(200);
 
       const permRes = await request(app)
         .get('/api/me/permissions')
-        .set('Authorization', `Bearer ${tokens[roleName]}`);
+        .set('Authorization', `Bearer ${tokens[item.roleName]}`);
       expect(permRes.status).toBe(200);
+      expect(permRes.body.userId).toBe(item.userId);
+      if (item.expectedCount !== undefined) {
+        expect(permRes.body.permissions).toHaveLength(item.expectedCount);
+      }
+      for (const perm of item.expectedIncludes) {
+        expect(permRes.body.permissions).toContain(perm);
+      }
+      for (const perm of item.expectedExcludes || []) {
+        expect(permRes.body.permissions).not.toContain(perm);
+      }
     }
   });
 
